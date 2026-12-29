@@ -7,10 +7,5 @@ export function useStudy() {
     progressRepository.getSnapshot,
     progressRepository.getServerSnapshot,
   );
-  return {
-    ...state,
-    profile:
-      state.data.profiles.find((p) => p.id === state.data.activeProfileId) ??
-      null,
-  };
+  return state;
 }

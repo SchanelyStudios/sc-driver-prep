@@ -9,6 +9,7 @@ import { Progress } from "@/components/ui/progress";
 import { classes } from "@/lib/classes";
 import { sections, instructionalSections } from "../data";
 import { sectionStatus } from "../lib/engine";
+import { createClient } from "@/lib/supabase/client";
 import { studyActions } from "../lib/repository";
 import type { Profile, View } from "../types";
 const styles = {
@@ -157,17 +158,29 @@ function Navigation({
               {profile.email}
             </Text>
             <Text variant="caption" tone="muted">
-              Saved on this browser
+              Study account
             </Text>
           </Box>
           <Button
             variant="quiet"
             size="sm"
-            aria-label="Switch profile"
-            onClick={studyActions.signOut}
+            aria-label="Sign out"
+            disabled={studyActions.hasPending()}
+            onClick={async () => {
+              try {
+                const { error } = await createClient().auth.signOut({
+                  scope: "local",
+                });
+                if (error) throw error;
+              } catch {
+                window.alert(
+                  "Could not sign out. Check your connection and try again.",
+                );
+              }
+            }}
           >
             <Icon name="user" size="sm" />
-            Switch profile
+            Sign out
           </Button>
         </Box>
       </Box>

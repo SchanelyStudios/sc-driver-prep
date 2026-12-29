@@ -9,7 +9,7 @@ import { EmailField } from "@/components/ui/email-field";
 import { Badge } from "@/components/ui/badge";
 import { ActionLink } from "@/components/ui/action-link";
 import { manualUrl } from "../data";
-import { studyActions } from "../lib/repository";
+import { createClient } from "@/lib/supabase/client";
 const styles = {
   root: "mx-auto flex min-h-dvh max-w-6xl flex-col justify-center gap-10 px-6 py-10 sm:px-10",
   logo: "text-brand",
@@ -24,15 +24,70 @@ const styles = {
   formCard: "gap-6 p-7 sm:p-10",
   privacy: "border-t border-line pt-5",
   footer: "pt-4",
-  error: "text-danger",
+  code: "min-h-12 w-full rounded-xl border border-line bg-surface px-4 text-xl tracking-widest text-ink focus:outline-focus",
 };
 export function Welcome() {
   const [error, setError] = useState("");
-  function submit(event: FormEvent<HTMLFormElement>) {
+  const [address, setAddress] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState("");
+  async function send(email: string) {
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const { error } = await createClient().auth.signInWithOtp({
+        email,
+        options: { shouldCreateUser: false },
+      });
+      if (error?.status === 429) {
+        setError("Please wait a minute before requesting another code.");
+        return;
+      }
+      if (
+        error &&
+        error.status !== 400 &&
+        error.status !== 422 &&
+        error.code !== "otp_disabled"
+      )
+        throw error;
+      setAddress(email);
+      setNotice(
+        "If this address is on the guest list, check your inbox for a six-digit code. Use the most recent code.",
+      );
+    } catch {
+      setError(
+        "Could not request a code. Check your connection and try again.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const email = String(new FormData(event.currentTarget).get("email") ?? "");
-    if (!studyActions.signIn(email))
-      setError("Enter a valid email address to continue.");
+    if (busy) return;
+    const form = new FormData(event.currentTarget);
+    if (!address) return send(String(form.get("email")).trim().toLowerCase());
+    setBusy(true);
+    setError("");
+    try {
+      const { error } = await createClient().auth.verifyOtp({
+        email: address,
+        token: String(form.get("code")).trim(),
+        type: "email",
+      });
+      if (error) {
+        setError(
+          error.status === 429
+            ? "Too many attempts. Wait a minute, then try again."
+            : "That code is invalid or expired. Check the latest email or request a new code.",
+        );
+        setBusy(false);
+      }
+    } catch {
+      setError("Could not verify your code. Please try again.");
+      setBusy(false);
+    }
   }
   return (
     <main id="main-content" className={styles.root}>
@@ -77,35 +132,73 @@ export function Welcome() {
         <Card className={styles.formCard}>
           <Box gap="sm">
             <Text as="h2" variant="heading">
-              Your journey starts here.
+              {address ? "Check your email" : "Sign in to study"}
             </Text>
             <Text variant="small" tone="muted">
-              New here or coming back? Enter the same email to find your
-              progress.
+              {address
+                ? address
+                : "Enter your invited email address to receive a one-time code."}
             </Text>
           </Box>
           <form onSubmit={submit} className={styles.form}>
-            <EmailField />
+            {notice && (
+              <Text role="status" variant="small">
+                {notice}
+              </Text>
+            )}
+            {address ? (
+              <label className={styles.form}>
+                Sign-in code
+                <input
+                  name="code"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  pattern="[0-9]{6}"
+                  maxLength={6}
+                  required
+                  autoFocus
+                  className={styles.code}
+                />
+              </label>
+            ) : (
+              <EmailField />
+            )}
             {error && (
               <Text variant="small" tone="danger" role="alert">
                 {error}
               </Text>
             )}
-            <Button type="submit">
-              Let&apos;s get started
+            <Button type="submit" disabled={busy}>
+              {busy ? "Please wait…" : address ? "Verify code" : "Send code"}
               <Icon name="arrow" size="sm" />
             </Button>
+            {address && (
+              <Box direction="row" wrap justify="between">
+                <Button
+                  variant="quiet"
+                  disabled={busy}
+                  onClick={() => send(address)}
+                >
+                  Resend code
+                </Button>
+                <Button
+                  variant="quiet"
+                  disabled={busy}
+                  onClick={() => {
+                    setAddress("");
+                    setNotice("");
+                    setError("");
+                  }}
+                >
+                  Change email
+                </Button>
+              </Box>
+            )}
           </form>
           <Box gap="sm" className={styles.privacy}>
             <Text variant="caption" tone="muted">
-              This prototype stores your email and progress only in this
-              browser. Email entry is not a verified login. Anyone using this
-              browser could access a profile by entering its email.
-            </Text>
-            <Text variant="caption" tone="muted">
-              Progress won&apos;t sync between devices and may be removed when
-              browser data is cleared. We don&apos;t send your email or study
-              answers to a server.
+              Your study progress is saved to your account. Sign out when using
+              a shared device.
             </Text>
           </Box>
         </Card>

@@ -21,7 +21,7 @@ export function EmailField() {
         required
       />
       <Description className={styles.help}>
-        Used to find your progress on this browser. No password needed.
+        No password needed. Access is by invitation only.
       </Description>
     </Field>
   );

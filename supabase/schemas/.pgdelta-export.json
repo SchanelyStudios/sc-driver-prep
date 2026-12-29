@@ -1,0 +1,31 @@
+{
+  "formatVersion": 1,
+  "redactSecrets": true,
+  "scope": "database",
+  "loadOrder": [
+    "public/schema.sql",
+    "public/adp_wipes.sql",
+    "_cluster/extensions/pgcrypto.sql",
+    "_cluster/extensions/uuid-ossp.sql",
+    "public/tables/attempt_answers.sql",
+    "public/tables/attempt_questions.sql",
+    "public/tables/profiles.sql",
+    "public/tables/section_progress.sql",
+    "public/tables/study_attempts.sql",
+    "public/default_privileges.sql"
+  ],
+  "profile": "supabase",
+  "defaultOwner": "postgres",
+  "files": [
+    "_cluster/extensions/pgcrypto.sql",
+    "_cluster/extensions/uuid-ossp.sql",
+    "public/adp_wipes.sql",
+    "public/default_privileges.sql",
+    "public/schema.sql",
+    "public/tables/attempt_answers.sql",
+    "public/tables/attempt_questions.sql",
+    "public/tables/profiles.sql",
+    "public/tables/section_progress.sql",
+    "public/tables/study_attempts.sql"
+  ]
+}

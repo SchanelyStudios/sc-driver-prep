@@ -3,22 +3,35 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
+    "dev": "node scripts/local-next.mjs dev",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
     "test": "node --experimental-strip-types --test tests/*.test.ts",
     "test:e2e": "playwright test",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "next typegen && tsc --noEmit",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "db:start": "supabase db start",
+    "db:migrate": "supabase migration up",
+    "db:test": "supabase test db",
+    "auth:seed": "node scripts/local-users.mjs",
+    "start:local": "node scripts/local-next.mjs start",
+    "test:production": "npm run build && TEST_PRODUCTION=1 playwright test",
+    "db:restore-check": "node scripts/restore-check.mjs",
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm test",
+    "check:integration": "node scripts/check-integration.mjs"
   },
   "dependencies": {
     "@headlessui/react": "^2.2.10",
-    "next": "16.4.3",
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.121.0",
+    "next": "16.5.3",
+    "postgres": "^4.4.0",
     "react": "19.3.0",
     "react-dom": "19.3.0",
-    "tailwind-merge": "^3.7.0"
+    "tailwind-merge": "^3.7.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@playwright/test": "^1.64.1",
@@ -27,8 +40,9 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
-    "eslint-config-next": "16.4.3",
+    "eslint-config-next": "16.5.3",
     "prettier": "^3.9.10",
+    "supabase": "3.8.0",
     "tailwindcss": "^4",
     "typescript": "^5"
   }
