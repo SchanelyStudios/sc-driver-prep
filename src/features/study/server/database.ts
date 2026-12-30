@@ -1,5 +1,6 @@
 import "server-only";
 import postgres from "postgres";
+import { supabaseRoot } from "@/lib/supabase/root-ca";
 import { score } from "../lib/engine";
 import type { Attempt, Profile, SectionMilestones } from "../types";
 import { transition, type Change } from "./transition";
@@ -17,11 +18,11 @@ function database() {
   const url = local ?? process.env.STUDY_DATABASE_URL;
   if (!url) throw Error("Study database unavailable");
   return (pool ??= postgres(url, {
+    ssl: local ? false : { ca: supabaseRoot, rejectUnauthorized: true },
     max: 4,
     prepare: false,
     idle_timeout: 20,
     connect_timeout: 5,
-    connection: { statement_timeout: 8000, lock_timeout: 3000 },
   }));
 }
 
@@ -132,6 +133,9 @@ export class Conflict extends Error {}
 export async function progress(user: Identity, command?: Change) {
   const uid = user.id;
   return database().begin(async (tx) => {
+    // Pooler connections are shared. Scope identity and timeouts to this transaction only.
+    await tx`select set_config('app.learner_id', ${uid}, true),
+      set_config('statement_timeout', '8s', true), set_config('lock_timeout', '3s', true)`;
     await tx`insert into public.profiles(user_id) values (${uid}) on conflict do nothing`;
     // A single attempt is sufficient for answers, timing, navigation within a quiz and scoring.
     const target =
