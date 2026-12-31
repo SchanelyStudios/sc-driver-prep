@@ -146,6 +146,11 @@ export function Welcome() {
                 {notice}
               </Text>
             )}
+            {address && (
+              <Text variant="small" tone="muted">
+                No email yet? Check your spam or junk folder.
+              </Text>
+            )}
             {address ? (
               <label className={styles.form}>
                 Sign-in code

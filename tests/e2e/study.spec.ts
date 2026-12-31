@@ -62,6 +62,16 @@ async function enterCode(page: Page, email: string, invalid = false) {
   await page.getByRole("button", { name: "Send code" }).click();
   const field = page.getByLabel("Sign-in code");
   await expect(field).toBeVisible();
+  const reminder = page.getByText(/check your spam or junk folder/i);
+  await expect(reminder).toBeInViewport();
+  await expect(field).toBeInViewport();
+  await expect(
+    page.getByRole("button", { name: "Verify code" }),
+  ).toBeInViewport();
+  await expect(page.locator("html")).toHaveJSProperty(
+    "scrollWidth",
+    page.viewportSize()!.width,
+  );
   await expect.poll(() => getMail(page, email)).not.toBe(previous);
   const id = await getMail(page, email);
   const message = await (
@@ -808,4 +818,52 @@ test("two tabs can read the same attempt and sign-out closes both", async ({
   await expect(page.getByLabel("Email address")).toBeVisible();
   await second.bringToFront();
   await expect(second.getByLabel("Email address")).toBeVisible();
+});
+
+test.describe("phone study flow", () => {
+  test.use({ isMobile: true, hasTouch: true });
+  for (const [width, height] of [
+    [320, 568],
+    [390, 844],
+    [430, 932],
+  ]) {
+    test(`practice and resume at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      const fits = async () =>
+        expect(
+          await page.evaluate(() => document.documentElement.scrollWidth),
+        ).toBeLessThanOrEqual(width);
+      const tap = (name: string | RegExp) =>
+        page.getByRole("button", { name }).tap();
+      await page.goto("/");
+      await expect(page.getByLabel("Email address")).toBeVisible();
+      await fits();
+      await enterCode(page, email);
+      await expect(page.getByText("Your road ahead.")).toBeVisible();
+      await fits();
+      await tap("Open navigation");
+      await page
+        .getByRole("dialog")
+        .getByRole("button", { name: /^01 / })
+        .tap();
+      await tap("Start guided practice");
+      await expect(page.getByText(/Question 1 \/ /)).toBeVisible();
+      await fits();
+      await tap("Not sure; teach me!");
+      await tap("Next question");
+      await expect(page.getByText(/Question 2 \/ /)).toBeVisible();
+      await tap("Save & leave");
+      await expect(
+        page.getByRole("button", { name: "Resume session" }),
+      ).toBeVisible();
+      await page.reload();
+      await tap("Resume session");
+      await expect(page.getByText(/Question 2 \/ /)).toBeVisible();
+      await fits();
+      await tap("Save & leave");
+      await tap("Open navigation");
+      await tap("Sign out");
+      await expect(page.getByLabel("Email address")).toBeVisible();
+    });
+  }
 });
